@@ -1,0 +1,25 @@
+format_version: "11"
+default_step_lib_source: https://github.com/bitrise-io/bitrise-steplib.git
+project_type: android
+meta:
+  bitrise.io:
+    stack: linux-docker-android-22.04
+workflows:
+  primary:
+    steps:
+    - activate-ssh-key@4:
+        run_if: '{{getenv "SSH_RSA_PRIVATE_KEY" | ne ""}}'
+    - git-clone@8: {}
+    - script@1:
+        inputs:
+        - content: |-
+            set -ex
+            A=app/src/main/assets; mkdir -p $A
+            curl -fL -o /tmp/m.zip https://alphacephei.com/vosk/models/vosk-model-small-en-us-0.15.zip
+            unzip -q /tmp/m.zip -d $A && mv $A/vosk-model-small-en-us-0.15 $A/model-en-us
+            date +%s > $A/model-en-us/uuid
+            curl -fL -o /tmp/g.zip https://services.gradle.org/distributions/gradle-8.7-bin.zip
+            unzip -q /tmp/g.zip -d /tmp
+            /tmp/gradle-8.7/bin/gradle assembleDebug --no-daemon
+            cp app/build/outputs/apk/debug/app-debug.apk $BITRISE_DEPLOY_DIR/subtitle-fa.apk
+    - deploy-to-bitrise-io@2: {}
